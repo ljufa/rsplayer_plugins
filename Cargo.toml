@@ -1,0 +1,20 @@
+[workspace]
+members = ["plugins/*"]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+# Path dependency while the SDK lives unpublished in the rsplayer repo next
+# to this one. Switch to a crates.io version (or a git dependency) once
+# rsplayer_plugin_sdk is published.
+rsplayer_plugin_sdk = { path = "../rsplayer/crates/plugin_sdk" }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
