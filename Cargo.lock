@@ -53,6 +53,7 @@ name = "rsplayer_plugin_sdk"
 version = "0.1.0"
 dependencies = [
  "rsplayer_plugin_api",
+ "serde",
  "serde_json",
 ]
 
@@ -108,6 +109,14 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
+]
+
+[[package]]
+name = "test-tone"
+version = "0.1.0"
+dependencies = [
+ "rsplayer_plugin_sdk",
+ "serde_json",
 ]
 
 [[package]]

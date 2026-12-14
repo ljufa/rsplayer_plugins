@@ -8,9 +8,10 @@ A plugin is a separate program that RSPlayer starts and talks to over its stdin 
 
 | Plugin | What it does | Status |
 |--------|--------------|--------|
-| [event-logger](plugins/event-logger) | Writes player events to a file. The template for new plugins. | Works |
+| [event-logger](plugins/event-logger) | Writes player events to a file. The template for event listeners. | Works |
+| [test-tone](plugins/test-tone) | A receiver that plays test tones, as if a phone app streamed to RSPlayer. The template for receivers; not for everyday use (it takes over the output shortly after RSPlayer starts). | Works |
 
-Planned: a test-tone receiver (for developing receiver support), then Spotify Connect.
+Planned: Spotify Connect.
 
 ## Installing a plugin
 
@@ -38,7 +39,7 @@ scripts/package.sh event-logger --target aarch64-unknown-linux-gnu   # cross bui
 
 ## Writing a plugin
 
-1. Copy `plugins/event-logger` to `plugins/<your-id>`. The id is lowercase letters, digits, `-` and `_`, and must match the directory RSPlayer installs it in.
+1. Copy `plugins/event-logger` (an event listener) or `plugins/test-tone` (a receiver) to `plugins/<your-id>`. The id is lowercase letters, digits, `-` and `_`, and must match the directory RSPlayer installs it in.
 2. Edit `Cargo.toml` (package name = directory name) and `plugin.toml` (id, name, capabilities, executable, settings).
 3. Implement `rsplayer_plugin_sdk::Plugin` and call `rsplayer_plugin_sdk::run` from `main`. Log to stderr; stdout belongs to the protocol.
 4. `scripts/package.sh <your-id> --install ../rsplayer/.run`, then start RSPlayer and watch its log for `[plugin:<your-id>]` lines.
