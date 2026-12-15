@@ -5,20 +5,33 @@
 #   dist/<id>/<executable>
 #   dist/<id>-<version>-<target>.tar.gz   (unpacks to <id>/)
 #
-# Usage: scripts/package.sh <plugin-dir-name> [--target <triple>] [--install <rsplayer-data-dir>]
+# With --packages (Linux targets), also the plugin's deb and rpm from its
+# [package.metadata.deb] / [package.metadata.generate-rpm]:
 #
+#   dist/rsplayer-plugin-<id>_<version>_<arch>.deb
+#   dist/rsplayer-plugin-<id>-<version>-1.<arch>.rpm
+#
+# Usage: scripts/package.sh <plugin-dir-name> [--target <triple>] [--cross]
+#                           [--packages] [--install <rsplayer-data-dir>]
+#
+# --cross builds with `cross` (Docker) instead of cargo, for other targets.
+# --packages needs cargo-deb and cargo-generate-rpm.
 # --install copies dist/<id>/ into <rsplayer-data-dir>/plugins/, e.g.
 # ../rsplayer/.run for a local `cargo make run_local`.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-plugin="${1:?usage: scripts/package.sh <plugin-dir-name> [--target <triple>] [--install <dir>]}"
+plugin="${1:?usage: scripts/package.sh <plugin-dir-name> [--target <triple>] [--cross] [--packages] [--install <dir>]}"
 shift
 target=""
 install_dir=""
+builder="cargo"
+packages=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --target) target="$2"; shift 2 ;;
+        --cross) builder="cross"; shift ;;
+        --packages) packages=1; shift ;;
         --install) install_dir="$2"; shift 2 ;;
         *) echo "unknown argument: $1" >&2; exit 2 ;;
     esac
@@ -53,7 +66,7 @@ if [[ -n "$target" ]]; then
     cargo_args+=(--target "$target")
     out="target/$target/release"
 fi
-cargo "${cargo_args[@]}"
+"$builder" "${cargo_args[@]}"
 
 rm -rf "dist/$id"
 mkdir -p "dist/$id"
@@ -61,6 +74,29 @@ cp "$manifest" "dist/$id/plugin.toml"
 cp "$out/$exe" "dist/$id/$exe"
 tar -C dist -czf "dist/$id-$version-$triple.tar.gz" "$id"
 echo "packaged dist/$id-$version-$triple.tar.gz"
+
+if [[ -n "$packages" ]]; then
+    [[ "$triple" == *linux* ]] || { echo "--packages is for Linux targets" >&2; exit 2; }
+    case "$triple" in
+        x86_64-*) deb_arch=amd64; rpm_arch=x86_64 ;;
+        aarch64-*) deb_arch=arm64; rpm_arch=aarch64 ;;
+        armv7-*) deb_arch=armhf; rpm_arch=armv7hl ;;
+        arm-*) deb_arch=armhf; rpm_arch=armv6hl ;;
+        riscv64*) deb_arch=riscv64; rpm_arch=riscv64 ;;
+        *) echo "no package architecture for $triple" >&2; exit 2 ;;
+    esac
+    name="rsplayer-plugin-$id"
+    # Both tools read the binary from target/release, or from
+    # target/<triple>/release with --target.
+    target_args=()
+    [[ -n "$target" ]] && target_args=(--target "$target")
+    deb="dist/${name}_${version}_${deb_arch}.deb"
+    cargo deb --no-build --no-strip -p "$plugin" "${target_args[@]}" -o "$deb"
+    rpm="dist/${name}-${version}-1.${rpm_arch}.rpm"
+    cargo generate-rpm -p "$dir" "${target_args[@]}" --arch "$rpm_arch" --payload-compress gzip -o "$rpm"
+    echo "packaged $deb"
+    echo "packaged $rpm"
+fi
 
 if [[ -n "$install_dir" ]]; then
     mkdir -p "$install_dir/plugins"

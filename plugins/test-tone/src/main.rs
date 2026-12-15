@@ -166,6 +166,13 @@ impl Player {
                 self.frame = ms * u64::from(RATE) / 1000;
                 self.report_position();
             }
+            // A real receiver shows this on its remote side (the phone's
+            // slider); the player applies the volume itself.
+            ControlAction::Volume => {
+                if let Some(percent) = control.volume_percent {
+                    eprintln!("RSPlayer volume is {percent}%");
+                }
+            }
             ControlAction::Yield => {
                 eprintln!("RSPlayer took the output back, pausing");
                 self.writer = None;

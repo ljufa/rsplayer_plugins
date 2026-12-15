@@ -1,0 +1,60 @@
+[package]
+name = "spotify"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Spotify Connect receiver for RSPlayer, built on librespot"
+
+[[bin]]
+name = "rsplayer_spotify"
+path = "src/main.rs"
+
+[dependencies]
+rsplayer_plugin_sdk.workspace = true
+serde_json.workspace = true
+# librespot-core 0.8.0's build script needs vergen 9.0 (9.1 moved to
+# vergen-lib 9, which vergen-gitcl 1.0 does not use): Cargo.lock pins it.
+# No audio backend: the plugin is its own sink. Rustls with bundled roots
+# and the pure Rust mDNS responder keep it free of system libraries, so it
+# cross-compiles and runs the same everywhere.
+librespot = { version = "0.8.0", default-features = false, features = ["rustls-tls-webpki-roots", "with-libmdns"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+futures-util = "0.3"
+log = "0.4"
+env_logger = { version = "0.11", default-features = false, features = ["auto-color"] }
+
+# Linux packages (scripts/package.sh --packages). Plugins install into
+# /usr/lib/rsplayer/plugins/<id>/, where RSPlayer (server or desktop app)
+# finds them. Needs the first RSPlayer with receiver support.
+[package.metadata.deb]
+name = "rsplayer-plugin-spotify"
+maintainer = "Dragan Ljubojevic <dragan.ljubojevic@gmail.com>"
+copyright = "2026, Dragan Ljubojevic <dragan.ljubojevic@gmail.com>"
+extended-description = "RSPlayer shows up as a speaker in the Spotify apps on the local network. Needs Spotify Premium. Built on librespot, which is not affiliated with Spotify."
+depends = "rsplayer (>= 6.0.0) | rsplayer-desktop (>= 6.0.0)"
+section = "Sound"
+priority = "optional"
+revision = ""
+maintainer-scripts = "../../packaging/debian"
+assets = [
+    ["target/release/rsplayer_spotify", "usr/lib/rsplayer/plugins/spotify/", "755"],
+    ["plugin.toml", "usr/lib/rsplayer/plugins/spotify/plugin.toml", "644"],
+    ["README.md", "usr/share/doc/rsplayer-plugin-spotify/README.md", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "rsplayer-plugin-spotify"
+summary = "Spotify Connect for RSPlayer"
+license = "MIT"
+release = "1"
+auto-req = "no"
+assets = [
+    { source = "target/release/rsplayer_spotify", dest = "/usr/lib/rsplayer/plugins/spotify/rsplayer_spotify", mode = "755" },
+    { source = "plugins/spotify/plugin.toml", dest = "/usr/lib/rsplayer/plugins/spotify/plugin.toml", mode = "644" },
+    { source = "plugins/spotify/README.md", dest = "/usr/share/doc/rsplayer-plugin-spotify/README.md", mode = "644", doc = true },
+]
+post_install_script = "if [ -d /run/systemd/system ]; then systemctl try-restart rsplayer.service >/dev/null 2>&1 || :; fi"
+post_uninstall_script = "if [ $1 -eq 0 ] && [ -d /run/systemd/system ]; then systemctl try-restart rsplayer.service >/dev/null 2>&1 || :; fi"
+
+[package.metadata.generate-rpm.requires]
+"(rsplayer >= 6.0.0 or rsplayer-desktop >= 6.0.0)" = "*"

@@ -1,0 +1,46 @@
+id = "spotify"
+name = "Spotify"
+version = "0.1.0"
+api_version = 1
+capabilities = ["receiver"]
+description = "Spotify Connect: RSPlayer shows up as a speaker in the Spotify apps on your network. Needs Spotify Premium. Built on librespot, which is not affiliated with Spotify."
+homepage = "https://github.com/ljufa/rsplayer_plugins"
+
+[executable]
+default = "rsplayer_spotify"
+windows = "rsplayer_spotify.exe"
+
+[[settings]]
+key = "device_name"
+label = "Name shown in the Spotify apps"
+type = "string"
+default = "RSPlayer"
+
+[[settings]]
+key = "bitrate"
+label = "Quality (kbit/s)"
+type = "enum"
+values = ["96", "160", "320"]
+default = "320"
+
+[[settings]]
+key = "normalisation"
+label = "Volume normalisation (Spotify's loudness leveling)"
+type = "bool"
+default = false
+
+[[settings]]
+key = "discovery_port"
+label = "Login port (TCP, 0 = any)"
+description = "The Spotify apps connect to it on the local network to log in; open it in a firewall."
+type = "int"
+default = 43210
+min = 0
+max = 65535
+
+[[settings]]
+key = "network_address"
+label = "Network address to announce (empty: the LAN address)"
+description = "Set it when the Spotify apps do not see RSPlayer, for example with several networks (Docker, VPN)."
+type = "string"
+default = ""

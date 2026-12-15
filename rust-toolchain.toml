@@ -1,0 +1,4 @@
+# The same compiler as RSPlayer (its rust-toolchain.toml): keep them in step.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"

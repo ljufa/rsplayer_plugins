@@ -10,32 +10,46 @@ A plugin is a separate program that RSPlayer starts and talks to over its stdin 
 |--------|--------------|--------|
 | [event-logger](plugins/event-logger) | Writes player events to a file. The template for event listeners. | Works |
 | [test-tone](plugins/test-tone) | A receiver that plays test tones, as if a phone app streamed to RSPlayer. The template for receivers; not for everyday use (it takes over the output shortly after RSPlayer starts). | Works |
-
-Planned: Spotify Connect.
+| [spotify](plugins/spotify) | Spotify Connect: RSPlayer shows up as a speaker in the Spotify apps (Premium needed). Built on [librespot](https://github.com/librespot-org/librespot). | Beta |
 
 ## Installing a plugin
 
-Unpack the plugin's archive into the `plugins/` directory of RSPlayer's data directory and restart RSPlayer. Each plugin gets its own folder:
+RSPlayer never downloads plugins: you install them, like RSPlayer itself.
+
+**Linux packages.** Each plugin is a deb and rpm package named `rsplayer-plugin-<id>` (attached to the releases of this repository). It installs into `/usr/lib/rsplayer/plugins/<id>/` and restarts the RSPlayer service:
+
+```bash
+sudo apt install ./rsplayer-plugin-spotify_0.1.0_arm64.deb     # Debian, Ubuntu, Raspberry Pi OS
+sudo dnf install ./rsplayer-plugin-spotify-0.1.0-1.x86_64.rpm  # Fedora
+```
+
+The desktop app finds packaged plugins too (restart it). Packages need an RSPlayer with plugin support (6.0.0 or newer).
+
+**Archives (any system).** Unpack the plugin's archive into the `plugins/` directory of RSPlayer's data directory and restart RSPlayer. Each plugin gets its own folder:
 
 ```text
 <data dir>/plugins/event-logger/plugin.toml
 <data dir>/plugins/event-logger/event_logger
 ```
 
-The data directory is `/opt/rsplayer` for the Linux packages and the working directory when running RSPlayer by hand. A plugin runs unless it is disabled in RSPlayer's settings.
+The data directory is `/opt/rsplayer` for the Linux server packages and the working directory when running RSPlayer by hand. A plugin there hides a packaged one with the same id, so an archive can override a package. A plugin runs unless it is disabled in RSPlayer's settings.
 
 **A plugin is a program running with RSPlayer's permissions.** Only install plugins you trust.
 
 ## Building
 
-Requires Rust. While the SDK is not published, this repository expects the `rsplayer` repository next to it (`../rsplayer`).
+Requires Rust (the version in `rust-toolchain.toml`, the same as RSPlayer's). While the SDK is not published, this repository expects the `rsplayer` repository next to it (`../rsplayer`).
 
 ```bash
 cargo build                                   # all plugins
 scripts/package.sh event-logger               # dist/event-logger-<version>-<target>.tar.gz
 scripts/package.sh event-logger --install ../rsplayer/.run   # and install for `cargo make run_local`
-scripts/package.sh event-logger --target aarch64-unknown-linux-gnu   # cross build (needs the target's linker)
+scripts/package.sh spotify --packages         # also the deb and rpm (cargo-deb, cargo-generate-rpm)
+scripts/package.sh spotify --cross --target aarch64-unknown-linux-gnu --packages   # Raspberry Pi 4/5
+scripts/package.sh spotify --cross --target arm-unknown-linux-gnueabihf --packages # Raspberry Pi Zero/1
 ```
+
+`--cross` builds in Docker with [cross](https://github.com/cross-rs/cross) and RSPlayer's cross images (`Cross.toml`), so plugins link against the same glibc as RSPlayer's releases. A plugin with packages has `[package.metadata.deb]` and `[package.metadata.generate-rpm]` in its `Cargo.toml` (see `plugins/spotify`); `packaging/debian` holds the maintainer scripts they share.
 
 ## Writing a plugin
 

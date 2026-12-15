@@ -1,0 +1,7 @@
+#!/bin/sh
+# Shared by all plugin packages: RSPlayer finds plugins at startup, so a
+# running service restarts to load the new or updated one.
+set -e
+if [ "$1" = "configure" ] && [ -d /run/systemd/system ]; then
+    systemctl try-restart rsplayer.service || true
+fi
