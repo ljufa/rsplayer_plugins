@@ -38,7 +38,7 @@ The data directory is `/opt/rsplayer` for the Linux server packages and the work
 
 ## Building
 
-Requires Rust (the version in `rust-toolchain.toml`, the same as RSPlayer's). While the SDK is not published, this repository expects the `rsplayer` repository next to it (`../rsplayer`).
+Requires Rust (the version in `rust-toolchain.toml`, the same as RSPlayer's). The SDK comes from the [RSPlayer repository](https://github.com/ljufa/rsplayer), pinned to a commit in the root `Cargo.toml`.
 
 ```bash
 cargo build                                   # all plugins
@@ -47,6 +47,14 @@ scripts/package.sh event-logger --install ../rsplayer/.run   # and install for `
 scripts/package.sh spotify --packages         # also the deb and rpm (cargo-deb, cargo-generate-rpm)
 scripts/package.sh spotify --cross --target aarch64-unknown-linux-gnu --packages   # Raspberry Pi 4/5
 scripts/package.sh spotify --cross --target arm-unknown-linux-gnueabihf --packages # Raspberry Pi Zero/1
+```
+
+To change the SDK and a plugin together, build against a local RSPlayer checkout next to this one with an untracked `.cargo/config.toml` (ignored by git):
+
+```toml
+[patch."https://github.com/ljufa/rsplayer"]
+rsplayer_plugin_sdk = { path = "../rsplayer/crates/plugin_sdk" }
+rsplayer_plugin_api = { path = "../rsplayer/crates/plugin_api" }
 ```
 
 `--cross` builds in Docker with [cross](https://github.com/cross-rs/cross) and RSPlayer's cross images (`Cross.toml`), so plugins link against the same glibc as RSPlayer's releases. A plugin with packages has `[package.metadata.deb]` and `[package.metadata.generate-rpm]` in its `Cargo.toml` (see `plugins/spotify`); `packaging/debian` holds the maintainer scripts they share.

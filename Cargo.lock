@@ -2185,6 +2185,7 @@ dependencies = [
 [[package]]
 name = "rsplayer_plugin_api"
 version = "0.1.0"
+source = "git+https://github.com/ljufa/rsplayer?rev=b2afceacf1ae3b5d4b5ecf3d8db0f74cdf6b4596#b2afceacf1ae3b5d4b5ecf3d8db0f74cdf6b4596"
 dependencies = [
  "serde",
  "serde_json",
@@ -2193,6 +2194,7 @@ dependencies = [
 [[package]]
 name = "rsplayer_plugin_sdk"
 version = "0.1.0"
+source = "git+https://github.com/ljufa/rsplayer?rev=b2afceacf1ae3b5d4b5ecf3d8db0f74cdf6b4596#b2afceacf1ae3b5d4b5ecf3d8db0f74cdf6b4596"
 dependencies = [
  "rsplayer_plugin_api",
  "serde",

@@ -3,3 +3,5 @@
 .idea
 .vscode
 .claude
+# Local overrides, e.g. building against ../rsplayer (see README.md)
+/.cargo
