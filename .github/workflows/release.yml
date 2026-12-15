@@ -1,0 +1,145 @@
+name: Release a plugin
+
+# Builds one plugin for Linux (x86_64, Raspberry Pi 4/5 aarch64, Raspberry
+# Pi Zero/1 armv6) and creates a GitHub release with its archives and
+# deb/rpm packages.
+#
+# Triggered by a tag `<plugin>-v<version>` (e.g. `spotify-v0.1.0`), where
+# <plugin> is a directory in plugins/ and <version> equals the version in
+# its plugin.toml and Cargo.toml. Can also be run by hand for an existing
+# tag.
+#
+# Publishing the packages to the apt/dnf repository is a separate step in
+# the RSPlayer repository (its pkg-repo.yml, which holds the signing key):
+#
+#   gh workflow run pkg-repo.yml -R ljufa/rsplayer \
+#     -f repository=ljufa/rsplayer_plugins -f tag=spotify-v0.1.0
+
+on:
+  push:
+    tags: ["*-v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release, e.g. spotify-v0.1.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  meta:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.parse.outputs.tag }}
+      plugin: ${{ steps.parse.outputs.plugin }}
+      version: ${{ steps.parse.outputs.version }}
+      name: ${{ steps.parse.outputs.name }}
+      packages: ${{ steps.parse.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - id: parse
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.tag || github.ref_name }}"
+          plugin="${tag%-v*}"
+          version="${tag##*-v}"
+          dir="plugins/$plugin"
+          [[ -f "$dir/plugin.toml" ]] || { echo "::error::no plugin '$plugin' (from tag $tag)"; exit 1; }
+          field() { sed -n "s/^$1 *= *\"\(.*\)\"/\1/p" "$2" | head -1; }
+          manifest_version="$(field version "$dir/plugin.toml")"
+          crate_version="$(field version "$dir/Cargo.toml")"
+          if [[ "$manifest_version" != "$version" || "$crate_version" != "$version" ]]; then
+            echo "::error::tag $tag says $version, plugin.toml has $manifest_version, Cargo.toml has $crate_version"
+            exit 1
+          fi
+          {
+            echo "tag=$tag"
+            echo "plugin=$plugin"
+            echo "version=$version"
+            echo "name=$(field name "$dir/plugin.toml")"
+            # deb/rpm only for plugins that describe them (not the templates)
+            if grep -q '^\[package.metadata.deb\]' "$dir/Cargo.toml"; then echo "packages=--packages"; else echo "packages="; fi
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: meta
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - x86_64-unknown-linux-gnu
+          - aarch64-unknown-linux-gnu
+          - arm-unknown-linux-gnueabihf
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.meta.outputs.tag }}
+
+      # rustup is on the runner; installs the version in rust-toolchain.toml.
+      - name: Install the toolchain
+        run: rustup toolchain install
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cross,cargo-deb,cargo-generate-rpm
+
+      # Builds in RSPlayer's cross image for the target (Cross.toml), so the
+      # plugin links against the same glibc as RSPlayer's releases.
+      - name: Build and package
+        run: scripts/package.sh "${{ needs.meta.outputs.plugin }}" --cross --target "${{ matrix.target }}" ${{ needs.meta.outputs.packages }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.target }}
+          path: |
+            dist/*.tar.gz
+            dist/*.deb
+            dist/*.rpm
+          if-no-files-found: error
+
+  release:
+    name: Create the release
+    needs: [meta, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+
+      - name: Create or update the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          NAME: ${{ needs.meta.outputs.name }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          PLUGIN: ${{ needs.meta.outputs.plugin }}
+        run: |
+          set -euo pipefail
+          ls -l dist
+          src="https://github.com/${GITHUB_REPOSITORY}/tree/${TAG}/plugins/${PLUGIN}"
+          if ls dist/*.deb >/dev/null 2>&1; then
+            notes="$NAME $VERSION for RSPlayer (needs RSPlayer 6.0.0 or newer).
+
+          Install on Linux with the package for your system:
+
+          - Raspberry Pi 4/5, 64-bit: \`rsplayer-plugin-${PLUGIN}_${VERSION}_arm64.deb\`
+          - Raspberry Pi Zero/1/2/3, 32-bit: \`rsplayer-plugin-${PLUGIN}_${VERSION}_armhf.deb\`
+          - PC: \`rsplayer-plugin-${PLUGIN}_${VERSION}_amd64.deb\`, or the \`.rpm\` for Fedora and openSUSE
+
+          Or unpack the \`.tar.gz\` for your system into the \`plugins\` folder of RSPlayer's data directory. See [plugins/${PLUGIN}](${src})."
+          else
+            notes="$NAME $VERSION for RSPlayer (needs RSPlayer 6.0.0 or newer). Unpack the \`.tar.gz\` for your system into the \`plugins\` folder of RSPlayer's data directory. See [plugins/${PLUGIN}](${src})."
+          fi
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" dist/* -R "$GITHUB_REPOSITORY" --title "$NAME $VERSION" --notes "$notes"
+          fi

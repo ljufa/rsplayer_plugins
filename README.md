@@ -25,6 +25,8 @@ sudo dnf install ./rsplayer-plugin-spotify-0.1.0-1.x86_64.rpm  # Fedora
 
 The desktop app finds packaged plugins too (restart it). Packages need an RSPlayer with plugin support (6.0.0 or newer).
 
+Once published to RSPlayer's apt/dnf repository (where RSPlayer itself comes from when installed with `install.sh`), plugins install and update with the system: `sudo apt install rsplayer-plugin-spotify` or `sudo dnf install rsplayer-plugin-spotify`.
+
 **Archives (any system).** Unpack the plugin's archive into the `plugins/` directory of RSPlayer's data directory and restart RSPlayer. Each plugin gets its own folder:
 
 ```text
@@ -58,6 +60,19 @@ rsplayer_plugin_api = { path = "../rsplayer/crates/plugin_api" }
 ```
 
 `--cross` builds in Docker with [cross](https://github.com/cross-rs/cross) and RSPlayer's cross images (`Cross.toml`), so plugins link against the same glibc as RSPlayer's releases. A plugin with packages has `[package.metadata.deb]` and `[package.metadata.generate-rpm]` in its `Cargo.toml` (see `plugins/spotify`); `packaging/debian` holds the maintainer scripts they share.
+
+## Releasing a plugin
+
+1. Bump `version` in the plugin's `plugin.toml` and `Cargo.toml` (they must match), and commit.
+2. Push a tag `<id>-v<version>`, e.g. `git tag spotify-v0.1.0 && git push originpublic spotify-v0.1.0`.
+3. `.github/workflows/release.yml` checks the tag against the plugin's version, builds it for x86_64, aarch64 and armv6 (32-bit Raspberry Pi) in RSPlayer's cross images, and creates a GitHub release with the archives and, for plugins with `[package.metadata.deb]`, the deb and rpm packages.
+4. To publish the packages to RSPlayer's apt/dnf repository (signed with RSPlayer's key, which this repository does not have), run in the RSPlayer repository:
+
+   ```bash
+   gh workflow run pkg-repo.yml -R ljufa/rsplayer -f repository=ljufa/rsplayer_plugins -f tag=spotify-v0.1.0
+   ```
+
+   Not before RSPlayer 6.0.0 is in that repository: the packages depend on it.
 
 ## Writing a plugin
 
