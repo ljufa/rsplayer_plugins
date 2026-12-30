@@ -1,0 +1,33 @@
+id = "airplay"
+name = "AirPlay"
+version = "0.1.0"
+api_version = 1
+capabilities = ["receiver"]
+description = "AirPlay receiver: RSPlayer shows up as a speaker on iPhones, iPads and Macs. Classic AirPlay (AirPlay 1), not affiliated with Apple."
+homepage = "https://github.com/ljufa/rsplayer_plugins"
+
+[executable]
+default = "rsplayer_airplay"
+windows = "rsplayer_airplay.exe"
+
+[[settings]]
+key = "device_name"
+label = "Name shown on Apple devices"
+type = "string"
+default = "RSPlayer"
+
+[[settings]]
+key = "port"
+label = "Control port (TCP)"
+description = "Audio arrives on random UDP ports, so a firewall must also let UDP in from the local network."
+type = "int"
+default = 5000
+min = 1
+max = 65535
+
+[[settings]]
+key = "network_address"
+label = "Network address to announce (empty: the LAN address)"
+description = "Set it when Apple devices do not see RSPlayer, for example with several networks (Docker, VPN)."
+type = "string"
+default = ""

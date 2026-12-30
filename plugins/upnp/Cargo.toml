@@ -1,0 +1,60 @@
+[package]
+name = "upnp"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "UPnP/DLNA media renderer for RSPlayer"
+
+[[bin]]
+name = "rsplayer_upnp"
+path = "src/main.rs"
+
+[dependencies]
+rsplayer_plugin_sdk.workspace = true
+serde_json.workspace = true
+symphonia = { version = "0.6.1", features = ["all"] }
+# No gzip: a compressed answer would break byte ranges. TLS with ring, like
+# the Spotify plugin: ureq's default (aws-lc) needs a C toolchain with CMake,
+# a burden for the cross builds.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+roxmltree = "0.21"
+socket2 = { version = "0.6", features = ["all"] }
+if-addrs = "0.16"
+uuid = { version = "1", features = ["v4"] }
+log = "0.4"
+env_logger = { version = "0.11", default-features = false, features = ["auto-color"] }
+
+# Linux packages, see plugins/spotify/Cargo.toml.
+[package.metadata.deb]
+name = "rsplayer-plugin-upnp"
+maintainer = "Dragan Ljubojevic <dragan.ljubojevic@gmail.com>"
+copyright = "2026, Dragan Ljubojevic <dragan.ljubojevic@gmail.com>"
+extended-description = "RSPlayer shows up as a UPnP/DLNA media renderer, so control apps on the local network can play to it."
+depends = "rsplayer (>= 6.0.0) | rsplayer-desktop (>= 6.0.0)"
+section = "Sound"
+priority = "optional"
+revision = ""
+maintainer-scripts = "../../packaging/debian"
+assets = [
+    ["target/release/rsplayer_upnp", "usr/lib/rsplayer/plugins/upnp/", "755"],
+    ["plugin.toml", "usr/lib/rsplayer/plugins/upnp/plugin.toml", "644"],
+    ["README.md", "usr/share/doc/rsplayer-plugin-upnp/README.md", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "rsplayer-plugin-upnp"
+summary = "UPnP/DLNA renderer for RSPlayer"
+license = "MIT"
+release = "1"
+auto-req = "no"
+assets = [
+    { source = "target/release/rsplayer_upnp", dest = "/usr/lib/rsplayer/plugins/upnp/rsplayer_upnp", mode = "755" },
+    { source = "plugins/upnp/plugin.toml", dest = "/usr/lib/rsplayer/plugins/upnp/plugin.toml", mode = "644" },
+    { source = "plugins/upnp/README.md", dest = "/usr/share/doc/rsplayer-plugin-upnp/README.md", mode = "644", doc = true },
+]
+post_install_script = "if [ -d /run/systemd/system ]; then systemctl try-restart rsplayer.service >/dev/null 2>&1 || :; fi"
+post_uninstall_script = "if [ $1 -eq 0 ] && [ -d /run/systemd/system ]; then systemctl try-restart rsplayer.service >/dev/null 2>&1 || :; fi"
+
+[package.metadata.generate-rpm.requires]
+"(rsplayer >= 6.0.0 or rsplayer-desktop >= 6.0.0)" = "*"

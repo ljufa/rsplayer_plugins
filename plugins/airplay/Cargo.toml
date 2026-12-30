@@ -1,0 +1,57 @@
+[package]
+name = "airplay"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Classic AirPlay receiver for RSPlayer, built on shairplay"
+
+[[bin]]
+name = "rsplayer_airplay"
+path = "src/main.rs"
+
+[dependencies]
+rsplayer_plugin_sdk.workspace = true
+serde_json.workspace = true
+# LGPL-3.0-or-later. No default features: they are the FairPlay code, whose
+# origin its author calls uncertain. Classic AirPlay does without. The
+# crate embeds the AirPort Express key either way, and iPhones insist on it.
+shairplay = { version = "=0.13.0", default-features = false }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
+base64 = "0.22"
+log = "0.4"
+# shairplay logs through tracing.
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "tracing-log"] }
+
+# Linux packages, see plugins/spotify/Cargo.toml.
+[package.metadata.deb]
+name = "rsplayer-plugin-airplay"
+maintainer = "Dragan Ljubojevic <dragan.ljubojevic@gmail.com>"
+copyright = "2026, Dragan Ljubojevic <dragan.ljubojevic@gmail.com>"
+extended-description = "RSPlayer shows up as a speaker on iPhones, iPads and Macs on the local network (classic AirPlay). Not affiliated with Apple."
+depends = "rsplayer (>= 6.0.0) | rsplayer-desktop (>= 6.0.0)"
+section = "Sound"
+priority = "optional"
+revision = ""
+maintainer-scripts = "../../packaging/debian"
+assets = [
+    ["target/release/rsplayer_airplay", "usr/lib/rsplayer/plugins/airplay/", "755"],
+    ["plugin.toml", "usr/lib/rsplayer/plugins/airplay/plugin.toml", "644"],
+    ["README.md", "usr/share/doc/rsplayer-plugin-airplay/README.md", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "rsplayer-plugin-airplay"
+summary = "AirPlay receiver for RSPlayer"
+license = "MIT"
+release = "1"
+auto-req = "no"
+assets = [
+    { source = "target/release/rsplayer_airplay", dest = "/usr/lib/rsplayer/plugins/airplay/rsplayer_airplay", mode = "755" },
+    { source = "plugins/airplay/plugin.toml", dest = "/usr/lib/rsplayer/plugins/airplay/plugin.toml", mode = "644" },
+    { source = "plugins/airplay/README.md", dest = "/usr/share/doc/rsplayer-plugin-airplay/README.md", mode = "644", doc = true },
+]
+post_install_script = "if [ -d /run/systemd/system ]; then systemctl try-restart rsplayer.service >/dev/null 2>&1 || :; fi"
+post_uninstall_script = "if [ $1 -eq 0 ] && [ -d /run/systemd/system ]; then systemctl try-restart rsplayer.service >/dev/null 2>&1 || :; fi"
+
+[package.metadata.generate-rpm.requires]
+"(rsplayer >= 6.0.0 or rsplayer-desktop >= 6.0.0)" = "*"

@@ -5,6 +5,8 @@ Plugins for [RSPlayer](https://github.com/ljufa/rsplayer): services that live ou
 | Plugin | What it does | Status |
 |--------|--------------|--------|
 | [spotify](plugins/spotify) | Spotify Connect: RSPlayer shows up as a speaker in the Spotify apps (Premium needed). Built on [librespot](https://github.com/librespot-org/librespot). | Beta |
+| [upnp](plugins/upnp) | UPnP/DLNA renderer: control apps on the network play to RSPlayer. | Beta |
+| [airplay](plugins/airplay) | AirPlay receiver: RSPlayer shows up as a speaker on iPhones, iPads and Macs. Built on [shairplay](https://github.com/metaneutrons/shairplay-rust). | Beta |
 | [event-logger](plugins/event-logger) | Writes player events to a file. Template for event listeners. | Example |
 | [test-tone](plugins/test-tone) | Plays test tones like a streaming app would. Template for receivers, not for everyday use. | Example |
 

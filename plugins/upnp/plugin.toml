@@ -1,0 +1,33 @@
+id = "upnp"
+name = "UPnP"
+version = "0.1.0"
+api_version = 1
+capabilities = ["receiver"]
+description = "UPnP/DLNA renderer: RSPlayer shows up as a player in UPnP control apps on your network."
+homepage = "https://github.com/ljufa/rsplayer_plugins"
+
+[executable]
+default = "rsplayer_upnp"
+windows = "rsplayer_upnp.exe"
+
+[[settings]]
+key = "device_name"
+label = "Name shown in the control apps"
+type = "string"
+default = "RSPlayer"
+
+[[settings]]
+key = "port"
+label = "Control port (TCP, 0 = any)"
+description = "Control apps connect to it on the local network; open it, and UDP port 1900, in a firewall."
+type = "int"
+default = 49494
+min = 0
+max = 65535
+
+[[settings]]
+key = "network_address"
+label = "Network address to announce (empty: all networks)"
+description = "Limits the renderer to the network with this address of this computer."
+type = "string"
+default = ""
